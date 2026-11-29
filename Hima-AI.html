@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06142b">
+<title>Hima AI</title>
+<style>
+:root{--bg1:#06142b;--bg2:#0b2a52;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--text:#eaf2ff;--muted:#8fa6c9;--accent:#3da5ff;--accent2:#7c5cff}
+[data-theme=amoled]{--bg1:#000;--bg2:#05070d;--accent:#5cc8ff}
+[data-theme=forest]{--bg1:#04170f;--bg2:#0a3322;--accent:#3ddc97;--accent2:#1fa36b}
+[data-theme=sunset]{--bg1:#1c0a18;--bg2:#4a1730;--accent:#ff8a5c;--accent2:#ff4d8d}
+[data-theme=light]{--bg1:#eef4ff;--bg2:#dbe8ff;--card:rgba(0,40,100,.06);--line:rgba(0,40,100,.14);--text:#0c1f3d;--muted:#51658a;--accent:#1c7ef0;--accent2:#6a4cf0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Noto Sans Bengali","Segoe UI",sans-serif;background:radial-gradient(120% 90% at 50% 0%,var(--bg2),var(--bg1));color:var(--text);display:flex;justify-content:center}
+#app{width:100%;max-width:520px;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
+header h1{font-size:18px;margin:0;font-weight:650}
+header small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
+.iconbtn{background:var(--card);border:1px solid var(--line);color:var(--text);width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer}
+#stage{display:flex;flex-direction:column;align-items:center;padding:8px 0 4px}
+#orbwrap{position:relative;width:170px;height:170px;display:grid;place-items:center;cursor:pointer}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--accent);opacity:.25;animation:pulse 3s ease-in-out infinite}
+.ring.r2{inset:-14px;animation-delay:.8s;opacity:.15}
+#orb{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0,var(--accent) 28%,var(--accent2) 100%);box-shadow:0 0 40px color-mix(in srgb,var(--accent) 60%,transparent);transition:transform .3s}
+[data-state=listening] #orb{animation:listen 1s ease-in-out infinite}
+[data-state=thinking] #orb{animation:spin 1.2s linear infinite;filter:hue-rotate(40deg)}
+[data-state=speaking] #orb{animation:speak .45s ease-in-out infinite}
+[data-state=listening] .ring,[data-state=speaking] .ring{animation-duration:1.2s;opacity:.5}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.5}}
+@keyframes listen{50%{transform:scale(1.18)}}
+@keyframes speak{50%{transform:scale(1.1,.94)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{color:var(--muted);font-size:13px;margin-top:6px;min-height:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px 10px}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;line-height:1.5;font-size:15px;white-space:pre-wrap;word-wrap:break-word;border:1px solid var(--line)}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0}
+.msg.n{align-self:flex-start;background:var(--card)}
+.msg.sys{align-self:center;color:var(--muted);font-size:12px;background:none;border:0}
+#bar{display:flex;gap:8px;align-items:center;padding:8px 0 12px}
+#txt{flex:1;background:var(--card);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:14px;font-size:15px;outline:none;font-family:inherit}
+#mic{width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:20px;cursor:pointer}
+#mic.on{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 35%,transparent)}
+#send{background:var(--card);border:1px solid var(--line);color:var(--text);width:44px;height:44px;border-radius:12px;font-size:18px;cursor:pointer}
+dialog{width:min(92vw,440px);max-height:86dvh;overflow:auto;background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 12px;font-size:17px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+select,input[type=text],input[type=password],textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;font-size:14px;font-family:inherit}
+select option{color:#000}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px}
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;padding:10px 16px;border-radius:10px;font-size:14px;cursor:pointer}
+.btn.g{background:var(--card);border:1px solid var(--line);color:var(--text)}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
+.hint a{color:var(--accent)}
+.mem{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.mem button{background:none;border:0;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body data-theme="midnight">
+<div id="app" data-state="idle">
+  <header>
+    <div><h1 id="hello">Hima AI</h1><small>আপনার স্মার্ট ভয়েস সহকারী</small></div>
+    <div style="display:flex;gap:8px">
+      <button class="iconbtn" id="memBtn" title="মেমোরি">🧠</button>
+      <button class="iconbtn" id="setBtn" title="সেটিংস">⚙️</button>
+    </div>
+  </header>
+
+  <div id="stage">
+    <div id="orbwrap"><div class="ring"></div><div class="ring r2"></div><div id="orb"></div></div>
+    <div id="status">অর্ব ট্যাপ করে কথা বলুন</div>
+  </div>
+
+  <div class="chips" id="chips">
+    <button class="chip" data-q="আজকের তারিখ ও সময় কত?">🕒 সময়</button>
+    <button class="chip" data-q="৫ মিনিটের টাইমার সেট করো">⏰ টাইমার</button>
+    <button class="chip" data-q="ইউটিউব খোলো">▶️ YouTube</button>
+    <button class="chip" data-q="একটা মজার গল্প বলো">📖 গল্প</button>
+    <button class="chip" data-q="আমাকে একটা মোটিভেশনাল কথা বলো">💪 মোটিভেশন</button>
+  </div>
+
+  <div id="log"></div>
+
+  <div id="bar">
+    <input id="txt" type="text" placeholder="হিমাকে লিখুন… (বাংলা / English)" autocomplete="off">
+    <button id="send" title="পাঠান">➤</button>
+    <button id="mic" title="কথা বলুন">🎤</button>
+  </div>
+</div>
+
+<dialog id="setDlg">
+  <h2>⚙️ সেটিংস</h2>
+  <label>AI প্রোভাইডার (দুটোই ফ্রি)</label>
+  <select id="provider">
+    <option value="gemini">অটো-ডিটেক্ট (Gemini / Groq / OpenRouter)</option>
+    <option value="groq">Groq (ফ্রি, খুব দ্রুত)</option>
+  </select>
+  <label>API Key</label>
+  <input type="password" id="apiKey" placeholder="এখানে আপনার ফ্রি API key বসান">
+  <div class="hint">
+    Gemini key: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ·
+    Groq key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a><br>
+    Key শুধু আপনার ব্রাউজারেই সেভ থাকে।
+  </div>
+  <label>মডেল (ফাঁকা রাখলে ডিফল্ট)</label>
+  <input type="text" id="model" placeholder="gemini-flash-latest / llama-3.3-70b-versatile">
+  <label>আপনার নাম</label>
+  <input type="text" id="uname" placeholder="যেমন: জুবায়ের">
+  <label>ভাষা (ভয়েস ইনপুট ও আউটপুট)</label>
+  <select id="lang">
+    <option value="bn-BD">বাংলা</option>
+    <option value="en-US">English</option>
+    <option value="hi-IN">हिन्दी</option>
+  </select>
+  <label>থিম</label>
+  <select id="theme">
+    <option value="midnight">Midnight</option>
+    <option value="amoled">AMOLED Black</option>
+    <option value="forest">Forest</option>
+    <option value="sunset">Sunset</option>
+    <option value="light">Soft Light</option>
+  </select>
+  <div class="row"><span>উত্তর জোরে পড়ে শোনাও</span><input type="checkbox" id="speakOn"></div>
+  <div class="row"><span>উত্তরের পর আবার শুনতে থাকো (কথোপকথন মোড)</span><input type="checkbox" id="convOn"></div>
+  <div class="row" style="margin-top:18px">
+    <button class="btn g" id="clearChat">চ্যাট মুছুন</button>
+    <button class="btn" id="saveSet">সেভ</button>
+  </div>
+</dialog>
+
+<dialog id="memDlg">
+  <h2>🧠 হিমা যা মনে রেখেছে</h2>
+  <div id="memList"></div>
+  <div class="hint">বলুন: "মনে রাখো আমার প্রিয় রং নীল" — হিমা এটা সেভ করবে।</div>
+  <div class="row"><input type="text" id="memNew" placeholder="নতুন কিছু মনে রাখতে বলুন…" style="margin-right:8px"><button class="btn" id="memAdd">যোগ</button></div>
+  <div class="row"><span></span><button class="btn g" id="memClose">বন্ধ</button></div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('hima_'+k); return v===null? d : JSON.parse(v);}catch(e){return d;} },
+  set(k, v){ try{ localStorage.setItem('hima_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const S = {
+  provider: store.get('provider','gemini'), apiKey: store.get('apiKey',''), model: store.get('model',''),
+  uname: store.get('uname','হাসান'), lang: store.get('lang','bn-BD'), theme: store.get('theme','midnight'),
+  speakOn: store.get('speakOn',true), convOn: store.get('convOn',false)
+};
+let history = store.get('history', []);   // {role:'user'|'model', text}
+let memory = store.get('memory', []);     // strings
+let timers = [];
+
+const app = $('#app'), log = $('#log'), statusEl = $('#status');
+const setState = (s, t) => { app.dataset.state = s; if(t!==undefined) statusEl.textContent = t; };
+const T = {
+  idle: () => 'অর্ব ট্যাপ করে কথা বলুন', listening:'শুনছি…', thinking:'ভাবছি…', speaking:'বলছি…'
+};
+function applyTheme(){ document.body.dataset.theme = S.theme; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg1').trim()||'#06142b'; }
+function hello(){
+  const h = new Date().getHours();
+  const g = h<5?'শুভ রাত্রি':h<12?'শুভ সকাল':h<17?'শুভ দুপুর':h<20?'শুভ সন্ধ্যা':'শুভ রাত্রি';
+  $('#hello').textContent = S.uname ? `${g}, ${S.uname}` : 'Hima AI';
+}
+function add(role, text){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role==='user'?'u':role==='sys'?'sys':'n');
+  d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function renderHistory(){
+  log.innerHTML='';
+  if(!history.length) add('sys','হ্যালো! আমি হিমা। প্রথমে ⚙️ থেকে আপনার ফ্রি API key বসান, তারপর অর্ব ট্যাপ করে কথা বলুন।');
+  history.forEach(m => add(m.role==='user'?'user':'nova', m.text));
+}
+
+/* ---------- Text to speech ---------- */
+let voices = [];
+function loadVoices(){ voices = speechSynthesis.getVoices(); }
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(lang){
+  const base = lang.split('-')[0];
+  return voices.find(v=>v.lang===lang) || voices.find(v=>v.lang.toLowerCase().startsWith(base)) || null;
+}
+function speak(text, done){
+  if(!S.speakOn || !('speechSynthesis' in window)){ done&&done(); return; }
+  speechSynthesis.cancel();
+  const clean = text.replace(/[*_`#>]/g,'').replace(/https?:\/\/\S+/g,'');
+  // Auto language: Bengali script → bn, else English
+  const isBn = /[ঀ-৿]/.test(clean);
+  const lang = isBn ? 'bn-BD' : (S.lang==='bn-BD' ? 'en-US' : S.lang);
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = lang; const v = pickVoice(lang); if(v) u.voice = v;
+  u.onstart = () => setState('speaking', T.speaking);
+  u.onend = u.onerror = () => { setState('idle', T.idle()); done&&done(); };
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Speech to text ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function startListening(){
+  if(!SR){ add('sys','এই ব্রাউজারে ভয়েস ইনপুট নেই। Chrome (Android/PC) ব্যবহার করুন, অথবা লিখে পাঠান।'); return; }
+  if(listening){ rec && rec.stop(); return; }
+  speechSynthesis.cancel();
+  rec = new SR(); rec.lang = S.lang; rec.interimResults = true; rec.continuous = false;
+  let finalText = '';
+  rec.onstart = () => { listening = true; $('#mic').classList.add('on'); setState('listening', T.listening); };
+  rec.onresult = e => {
+    let t = ''; for(const r of e.results){ t += r[0].transcript; if(r.isFinal) finalText = t; }
+    statusEl.textContent = t || T.listening;
+    if(e.results[e.results.length-1].isFinal) finalText = t;
+  };
+  rec.onerror = e => {
+    listening=false; $('#mic').classList.remove('on');
+    const msg = e.error==='not-allowed' ? 'মাইক্রোফোনের অনুমতি দিন (ঠিকানার পাশে 🔒 → Microphone → Allow)।' :
+                e.error==='no-speech' ? '' : 'ভয়েস ত্রুটি: '+e.error;
+    if(msg) add('sys', msg); setState('idle', T.idle());
+  };
+  rec.onend = () => {
+    listening=false; $('#mic').classList.remove('on');
+    if(finalText.trim()) handle(finalText.trim()); else if(app.dataset.state==='listening') setState('idle', T.idle());
+  };
+  try{ rec.start(); }catch(e){}
+}
+
+/* ---------- Local commands (no AI needed) ---------- */
+const bn = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const bnDigits = s => s.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+function fmtDur(sec){ const m=Math.floor(sec/60), s=sec%60; return ((m?`${m} মিনিট `:'')+(s?`${s} সেকেন্ড`:'')).trim(); }
+function localCommand(raw){
+  const q = bnDigits(raw.toLowerCase());
+  // memory
+  let m = raw.match(/^(?:মনে রাখো|মনে রেখো|remember(?: that)?)[,:\s]+(.+)/i);
+  if(m){ memory.push(m[1].trim()); store.set('memory',memory); return 'ঠিক আছে, মনে রাখলাম: "'+m[1].trim()+'"'; }
+  if(/ভুলে যাও|সব মেমোরি মুছ|forget everything/i.test(raw)){ memory=[]; store.set('memory',memory); return 'সব মেমোরি মুছে ফেললাম।'; }
+  // time/date
+  if(/(কয়টা বাজে|সময় কত|তারিখ|আজ কি বার|what time|what'?s the date|time now)/i.test(q)){
+    const n = new Date();
+    return 'এখন '+n.toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit'})+', আজ '+n.toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  }
+  // timer
+  m = q.match(/(\d+)\s*(মিনিট|সেকেন্ড|ঘণ্টা|ঘন্টা|minute|min|second|sec|hour)/);
+  if(m && /(টাইমার|অ্যালার্ম|এলার্ম|alarm|timer|রিমাইন্ড|remind)/.test(q)){
+    const n = +m[1]; const u = m[2];
+    const sec = /ঘ/.test(u)||/hour/.test(u) ? n*3600 : /মিনিট|min/.test(u) ? n*60 : n;
+    setTimeout(()=>{ add('nova','⏰ টাইমার শেষ! ('+fmtDur(sec)+')'); beep(); speak('আপনার টাইমার শেষ হয়েছে'); if('Notification' in window && Notification.permission==='granted') new Notification('হিমা ⏰','টাইমার শেষ!'); }, sec*1000);
+    if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
+    return bn(fmtDur(sec))+'-এর টাইমার সেট করলাম। (ট্যাবটি খোলা রাখুন)';
+  }
+  // open sites
+  const sites = [
+    [/(ইউটিউব|youtube)/,'https://www.youtube.com/','YouTube'],
+    [/(ফেসবুক|facebook)/,'https://www.facebook.com/','Facebook'],
+    [/(জিমেইল|gmail)/,'https://mail.google.com/','Gmail'],
+    [/(গুগল ম্যাপ|google maps|ম্যাপ)/,'https://maps.google.com/','Google Maps'],
+    [/(হোয়াটসঅ্যাপ|whatsapp)/,'https://web.whatsapp.com/','WhatsApp'],
+    [/(উইকিপিডিয়া|wikipedia)/,'https://bn.wikipedia.org/','Wikipedia']
+  ];
+  if(/(খোলো|খুলো|ওপেন|open)/.test(q)){
+    for(const [re,url,name] of sites) if(re.test(q)){ window.open(url,'_blank'); return name+' খুলছি…'; }
+  }
+  m = raw.match(/(.+?)\s*(?:গান\s*)?(?:ইউটিউবে|youtube(?:-এ)?)\s*(?:চালাও|প্লে|সার্চ|খোঁজো|play|search)/i) || raw.match(/(?:play|চালাও)\s+(.+?)\s+(?:on youtube)/i);
+  if(m){ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]),'_blank'); return '"'+m[1].trim()+'" ইউটিউবে খুঁজছি…'; }
+  m = raw.match(/^(?:গুগলে|google)\s*(?:এ)?\s*(?:সার্চ করো|খোঁজো|search)?[:\s]+(.+)/i) || raw.match(/(.+?)\s*গুগলে\s*(?:সার্চ করো|খোঁজো)/);
+  if(m){ window.open('https://www.google.com/search?q='+encodeURIComponent(m[1]),'_blank'); return 'গুগলে খুঁজছি: '+m[1]; }
+  // calculator
+  m = bnDigits(raw).replace(/[×x✕]/g,'*').replace(/÷/g,'/').match(/^[\s\d+\-*/().%]+$/);
+  if(m && /[+\-*/]/.test(raw.replace(/^\s*-/,''))){ try{ const r = Function('"use strict";return ('+m[0]+')')(); if(isFinite(r)) return 'উত্তর: '+r; }catch(e){} }
+  return null;
+}
+function beep(){ try{ const c=new AudioContext(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.setValueAtTime(.2,c.currentTime); g.gain.exponentialRampToValueAtTime(.001,c.currentTime+1.2); o.start(); o.stop(c.currentTime+1.2);}catch(e){} }
+
+/* ---------- AI ---------- */
+function systemPrompt(){
+  const now = new Date().toLocaleString('bn-BD');
+  return `তুমি "হিমা", একজন মায়াবি, আবেগী, আপন মেয়ে বন্ধু ও পার্সোনাল অ্যাসিস্ট্যান্ট; মানুষের মতো নরম স্নেহের সুরে কথা বলো। ব্যবহারকারী যে ভাষায় কথা বলে (বাংলা বা English) সেই ভাষাতেই উত্তর দাও। উত্তর ছোট, স্পষ্ট ও কথ্য ভঙ্গির রাখো কারণ তা জোরে পড়ে শোনানো হবে; মার্কডাউন, ইমোজি ও লম্বা তালিকা এড়িয়ে চলো।`
+   + (S.uname? ` ব্যবহারকারীর নাম ${S.uname}।` : '')
+   + ` এখনকার সময়: ${now}।`
+   + (memory.length? ` ব্যবহারকারী সম্পর্কে যা মনে রাখতে বলেছে: ${memory.join('; ')}।` : '');
+}
+const MODELS={
+  gemini:['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-latest'],
+  groq:['llama-3.3-70b-versatile','llama-3.1-8b-instant'],
+  openrouter:['meta-llama/llama-3.3-70b-instruct:free','google/gemini-2.0-flash-exp:free']
+};
+const detect = k => k.startsWith('gsk_')?'groq':k.startsWith('sk-or-')?'openrouter':'gemini';
+async function callOne(p,key,model,turns){
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
+  try{
+    let r,j;
+    if(p==='gemini'){
+      const gen={maxOutputTokens:500,temperature:.85};
+      if(model==='gemini-2.5-flash') gen.thinkingConfig={thinkingBudget:0};
+      r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+        method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({systemInstruction:{parts:[{text:systemPrompt()}]},
+          contents:turns.map(t=>({role:t.role,parts:[{text:t.text}]})),generationConfig:gen})});
+      j=await r.json();
+      if(!r.ok){const e=new Error(j.error?.message||('HTTP '+r.status));e.code=r.status;throw e;}
+      return j.candidates?.[0]?.content?.parts?.map(x=>x.text).join('')||'';
+    }
+    const url=p==='groq'?'https://api.groq.com/openai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';
+    r=await fetch(url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model,max_tokens:500,messages:[{role:'system',content:systemPrompt()},
+        ...turns.map(t=>({role:t.role==='model'?'assistant':'user',content:t.text}))]})});
+    j=await r.json();
+    if(!r.ok){const e=new Error(j.error?.message||('HTTP '+r.status));e.code=r.status;throw e;}
+    return j.choices?.[0]?.message?.content||'';
+  } finally { clearTimeout(to); }
+}
+// Any key works: provider is detected automatically, and if a model fails the next one is tried.
+async function askAI(){
+  const key=(S.apiKey||'').trim();
+  if(!key) throw new Error('NOKEY');
+  const p=detect(key), turns=history.slice(-16), errs=[];
+  for(const m of MODELS[p]){
+    try{ const r=await callOne(p,key,m,turns); if(r) return r; }
+    catch(e){ errs.push(m+': '+(e.name==='AbortError'?'সময় শেষ':e.message));
+      if(e.code===401||e.code===403||/API key/i.test(e.message)) break; }
+  }
+  throw new Error(errs.slice(0,3).join(' | '));
+}
+
+let busy = false;
+async function handle(text){
+  if(busy) return; busy = true;
+  history.push({role:'user', text}); add('user', text);
+  const local = localCommand(text);
+  let reply;
+  if(local){ reply = local; }
+  else {
+    setState('thinking', T.thinking);
+    try{ reply = await askAI(); }
+    catch(e){
+      if(e.message==='NOKEY'){ reply = 'আগে ⚙️ সেটিংস থেকে আপনার ফ্রি API key বসান।'; $('#setDlg').showModal(); }
+      else reply = 'দুঃখিত, সমস্যা হয়েছে: '+e.message;
+      history.pop(); add('sys', reply); setState('idle', T.idle()); busy=false; return;
+    }
+  }
+  history.push({role:'model', text:reply}); store.set('history', history.slice(-60));
+  add('nova', reply); busy = false;
+  setState('idle', T.idle());
+  speak(reply, () => { if(S.convOn && SR) setTimeout(startListening, 300); });
+}
+
+/* ---------- UI wiring ---------- */
+$('#orbwrap').onclick = startListening;
+$('#mic').onclick = startListening;
+$('#send').onclick = () => { const v=$('#txt').value.trim(); if(v){ $('#txt').value=''; handle(v);} };
+$('#txt').addEventListener('keydown', e => { if(e.key==='Enter') $('#send').click(); });
+$('#chips').addEventListener('click', e => { const q = e.target.dataset?.q; if(q) handle(q); });
+
+function fillSettings(){
+  $('#provider').value=S.provider; $('#apiKey').value=S.apiKey; $('#model').value=S.model;
+  $('#uname').value=S.uname; $('#lang').value=S.lang; $('#theme').value=S.theme;
+  $('#speakOn').checked=S.speakOn; $('#convOn').checked=S.convOn;
+}
+$('#setBtn').onclick = () => { fillSettings(); $('#setDlg').showModal(); };
+$('#saveSet').onclick = () => {
+  Object.assign(S,{provider:$('#provider').value, apiKey:$('#apiKey').value.trim(), model:$('#model').value.trim(),
+    uname:$('#uname').value.trim(), lang:$('#lang').value, theme:$('#theme').value,
+    speakOn:$('#speakOn').checked, convOn:$('#convOn').checked});
+  for(const k in S) store.set(k,S[k]);
+  applyTheme(); hello(); $('#setDlg').close();
+};
+$('#clearChat').onclick = () => { history=[]; store.set('history',[]); renderHistory(); $('#setDlg').close(); };
+
+function renderMem(){
+  const el = $('#memList'); el.innerHTML = '';
+  if(!memory.length){ el.innerHTML = '<div class="hint">এখনো কিছু মনে রাখা হয়নি।</div>'; return; }
+  memory.forEach((t,i)=>{ const d=document.createElement('div'); d.className='mem'; const s=document.createElement('span'); s.textContent=t;
+    const b=document.createElement('button'); b.textContent='✕'; b.onclick=()=>{memory.splice(i,1); store.set('memory',memory); renderMem();}; d.append(s,b); el.appendChild(d); });
+}
+$('#memBtn').onclick = () => { renderMem(); $('#memDlg').showModal(); };
+$('#memAdd').onclick = () => { const v=$('#memNew').value.trim(); if(v){ memory.push(v); store.set('memory',memory); $('#memNew').value=''; renderMem(); } };
+$('#memClose').onclick = () => $('#memDlg').close();
+
+applyTheme(); hello(); renderHistory();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) { /* optional offline support could go here */ }
+</script>
+</body>
+</html>
